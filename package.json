@@ -1,0 +1,16 @@
+{
+  "name": "exam-answer-verifier-render",
+  "version": "1.0.0",
+  "description": "교사용 평가문항 정답·해설 도우미 (Render Web Service)",
+  "private": true,
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}

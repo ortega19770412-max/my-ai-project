@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>평가문항 정답·해설 도우미</title>
+<link rel="stylesheet" as="style" crossorigin
+  href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<style>
+  :root{
+    --paper:#F6F7F4; --surface:#FFFFFF; --ink:#1B2A2E; --muted:#5C6B6A;
+    --line:#E1E5DF; --teal:#2F6F6A; --teal-soft:#E7F0EE; --amber:#B45309;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:'Pretendard',-apple-system,sans-serif; line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:840px; margin:0 auto; padding:32px 20px 80px}
+  header{margin-bottom:28px}
+  .eyebrow{font-size:13px; letter-spacing:.04em; color:var(--teal); font-weight:600; margin:0 0 6px}
+  h1{font-size:26px; font-weight:700; margin:0 0 6px; letter-spacing:-.01em}
+  .sub{color:var(--muted); font-size:14px; margin:0}
+
+  .card{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:20px}
+
+  .tabs{display:flex; gap:6px; margin-bottom:16px; flex-wrap:wrap}
+  .tab{
+    border:1px solid var(--line); background:var(--surface); color:var(--muted);
+    padding:9px 16px; border-radius:999px; font-size:14px; font-weight:600;
+    cursor:pointer; transition:.15s; font-family:inherit;
+  }
+  .tab[aria-selected="true"]{background:var(--teal); border-color:var(--teal); color:#fff}
+  .tab:focus-visible{outline:2px solid var(--teal); outline-offset:2px}
+
+  .panel{display:none}
+  .panel.active{display:block}
+
+  textarea{
+    width:100%; min-height:200px; resize:vertical; padding:14px;
+    border:1px solid var(--line); border-radius:10px; font-size:14px;
+    font-family:'Pretendard',sans-serif; line-height:1.6; color:var(--ink); background:#fff;
+  }
+  textarea:focus{outline:2px solid var(--teal); outline-offset:0; border-color:var(--teal)}
+
+  .drop{
+    border:2px dashed var(--line); border-radius:12px; padding:30px 16px; text-align:center;
+    color:var(--muted); cursor:pointer; transition:.15s; background:#FCFDFC;
+  }
+  .drop.hover{border-color:var(--teal); background:var(--teal-soft); color:var(--teal)}
+  .drop strong{display:block; color:var(--ink); font-size:15px; margin-bottom:4px}
+  .drop small{font-size:12.5px}
+  .hint{font-size:12.5px; color:var(--muted); margin:10px 2px 0}
+
+  .preview{margin-top:14px}
+  .preview img{max-width:100%; border-radius:10px; border:1px solid var(--line)}
+  .preview pre{
+    max-height:200px; overflow:auto; background:#FCFDFC; border:1px solid var(--line);
+    border-radius:10px; padding:12px; font-size:13px; white-space:pre-wrap; margin:0;
+  }
+  .filechip{
+    display:inline-flex; align-items:center; gap:8px; background:var(--teal-soft);
+    color:var(--teal); padding:6px 12px; border-radius:999px; font-size:13px; font-weight:600;
+  }
+
+  .note-field{margin-top:14px}
+  .note-field label{display:block; font-size:13px; color:var(--muted); margin-bottom:6px; font-weight:600}
+  .note-field input{
+    width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:10px;
+    font-size:14px; font-family:inherit; color:var(--ink);
+  }
+  .note-field input:focus{outline:2px solid var(--teal); border-color:var(--teal)}
+
+  .run{
+    margin-top:18px; width:100%; border:none; background:var(--ink); color:#fff;
+    padding:15px; border-radius:12px; font-size:15px; font-weight:700; cursor:pointer;
+    font-family:inherit; transition:.15s;
+  }
+  .run:hover{background:#0f1d20}
+  .run:disabled{opacity:.5; cursor:not-allowed}
+
+  #status{margin-top:14px; font-size:14px; color:var(--muted); min-height:20px}
+  #status.err{color:var(--amber); font-weight:600}
+
+  .result{margin-top:22px; display:none}
+  .result.show{display:block}
+  .result-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:12px}
+  .result-head h2{font-size:16px; margin:0}
+  .copy{
+    border:1px solid var(--teal); background:#fff; color:var(--teal); padding:7px 14px;
+    border-radius:999px; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit; white-space:nowrap;
+  }
+  .copy:hover{background:var(--teal-soft)}
+  .out{
+    background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px;
+    font-family:ui-monospace,'D2Coding','SFMono-Regular',Menlo,monospace;
+    font-size:13.5px; line-height:1.7; white-space:pre-wrap; word-break:break-word; color:var(--ink);
+  }
+  .footnote{margin-top:30px; font-size:12.5px; color:var(--muted); text-align:center; line-height:1.7}
+  @media (max-width:520px){ h1{font-size:22px} .wrap{padding:24px 14px 60px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="eyebrow">교무 도구</p>
+    <h1>평가문항 정답·해설 도우미</h1>
+    <p class="sub">문항을 텍스트로 붙여넣거나, 시험지 스크린샷·DOCX 파일을 올리면 정답을 검증하고 보기별 상세 해설을 만들어 드립니다.</p>
+  </header>
+
+  <div class="card">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true" data-tab="text">텍스트 붙여넣기</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="image">스크린샷</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="docx">DOCX 파일</button>
+    </div>
+
+    <!-- 텍스트 -->
+    <div class="panel active" data-panel="text">
+      <textarea id="textInput" placeholder="문항을 붙여넣으세요. 예)&#10;1. OSI 7계층 중 암호화가 주로 이루어지는 계층은?&#10;① 물리 ② 데이터링크 ③ 네트워크 ④ 전송 ⑤ 표현&#10;정답: ④"></textarea>
+    </div>
+
+    <!-- 스크린샷 -->
+    <div class="panel" data-panel="image">
+      <div class="drop" id="imageDrop" tabindex="0">
+        <strong>클릭하거나 이미지를 끌어다 놓으세요</strong>
+        <small>Ctrl+V(⌘+V)로 캡처 이미지를 붙여넣어도 됩니다 · PNG·JPG</small>
+      </div>
+      <input type="file" id="imageFile" accept="image/*" hidden />
+      <div class="preview" id="imagePreview"></div>
+    </div>
+
+    <!-- DOCX -->
+    <div class="panel" data-panel="docx">
+      <div class="drop" id="docxDrop" tabindex="0">
+        <strong>클릭하거나 .docx 파일을 끌어다 놓으세요</strong>
+        <small>파일 안의 글자만 추출해 보냅니다 (이미지·표 서식 제외)</small>
+      </div>
+      <input type="file" id="docxFile" accept=".docx" hidden />
+      <div class="preview" id="docxPreview"></div>
+    </div>
+
+    <div class="note-field">
+      <label for="note">교과·단원 (선택) — 적어두면 전문 용어 정확도가 올라갑니다</label>
+      <input id="note" type="text" placeholder="예) 통신 일반 · 데이터 통신 단원" />
+    </div>
+
+    <button class="run" id="runBtn">정답 검증 · 해설 생성</button>
+    <div id="status"></div>
+  </div>
+
+  <div class="result" id="result">
+    <div class="result-head">
+      <h2>결과</h2>
+      <button class="copy" id="copyBtn">복사</button>
+    </div>
+    <div class="out" id="output"></div>
+  </div>
+
+  <p class="footnote">
+    생성된 해설은 자동 검토 결과입니다. 학생 배포 전 교사가 반드시 확인해 주세요.<br>
+    ⚠️ 표시 문항은 정답 재검토가 필요할 수 있습니다.
+  </p>
+</div>
+
+<script>
+  let mode = 'text';
+  let imageBase64 = null;   // data URL
+  let docxText = null;
+
+  const $ = (s) => document.querySelector(s);
+  const status = $('#status');
+
+  // 탭 전환
+  document.querySelectorAll('.tab').forEach((t) => {
+    t.addEventListener('click', () => {
+      mode = t.dataset.tab;
+      document.querySelectorAll('.tab').forEach((x) => x.setAttribute('aria-selected', x === t));
+      document.querySelectorAll('.panel').forEach((p) =>
+        p.classList.toggle('active', p.dataset.panel === mode));
+    });
+  });
+
+  // ── 스크린샷 입력 ──
+  const imageDrop = $('#imageDrop'), imageFile = $('#imageFile'), imagePreview = $('#imagePreview');
+  imageDrop.addEventListener('click', () => imageFile.click());
+  imageDrop.addEventListener('keydown', (e) => { if (e.key === 'Enter') imageFile.click(); });
+  imageFile.addEventListener('change', (e) => loadImage(e.target.files[0]));
+  ['dragover','dragenter'].forEach(ev => imageDrop.addEventListener(ev, e => { e.preventDefault(); imageDrop.classList.add('hover'); }));
+  ['dragleave','drop'].forEach(ev => imageDrop.addEventListener(ev, e => { e.preventDefault(); imageDrop.classList.remove('hover'); }));
+  imageDrop.addEventListener('drop', (e) => { if (e.dataTransfer.files[0]) loadImage(e.dataTransfer.files[0]); });
+  window.addEventListener('paste', (e) => {
+    if (mode !== 'image') return;
+    const item = [...e.clipboardData.items].find(i => i.type.startsWith('image/'));
+    if (item) loadImage(item.getAsFile());
+  });
+  function loadImage(file) {
+    if (!file || !file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      imageBase64 = reader.result;
+      imagePreview.innerHTML = `<img src="${imageBase64}" alt="미리보기" />`;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // ── DOCX 입력 ──
+  const docxDrop = $('#docxDrop'), docxFile = $('#docxFile'), docxPreview = $('#docxPreview');
+  docxDrop.addEventListener('click', () => docxFile.click());
+  docxDrop.addEventListener('keydown', (e) => { if (e.key === 'Enter') docxFile.click(); });
+  docxFile.addEventListener('change', (e) => loadDocx(e.target.files[0]));
+  ['dragover','dragenter'].forEach(ev => docxDrop.addEventListener(ev, e => { e.preventDefault(); docxDrop.classList.add('hover'); }));
+  ['dragleave','drop'].forEach(ev => docxDrop.addEventListener(ev, e => { e.preventDefault(); docxDrop.classList.remove('hover'); }));
+  docxDrop.addEventListener('drop', (e) => { if (e.dataTransfer.files[0]) loadDocx(e.dataTransfer.files[0]); });
+  function loadDocx(file) {
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith('.docx')) {
+      docxPreview.innerHTML = `<p class="hint" style="color:var(--amber)">.docx 파일만 지원합니다. (한글 .hwp는 Word로 다른 이름 저장 후 올려 주세요)</p>`;
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      mammoth.extractRawText({ arrayBuffer: reader.result })
+        .then((r) => {
+          docxText = r.value.trim();
+          docxPreview.innerHTML =
+            `<div class="filechip">📄 ${file.name}</div><pre>${escapeHtml(docxText || '(추출된 글자가 없습니다)')}</pre>`;
+        })
+        .catch(() => { docxPreview.innerHTML = `<p class="hint" style="color:var(--amber)">파일을 읽지 못했습니다.</p>`; });
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function escapeHtml(s){ return s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+
+  // ── 실행 ──
+  const runBtn = $('#runBtn');
+  runBtn.addEventListener('click', async () => {
+    const note = $('#note').value.trim();
+    let payload = { note };
+
+    if (mode === 'text') {
+      const t = $('#textInput').value.trim();
+      if (!t) return setErr('문항 텍스트를 입력해 주세요.');
+      payload.text = t;
+    } else if (mode === 'image') {
+      if (!imageBase64) return setErr('스크린샷을 올려 주세요.');
+      payload.imageBase64 = imageBase64;
+    } else {
+      if (!docxText) return setErr('DOCX 파일을 올려 주세요.');
+      payload.text = docxText;
+    }
+
+    runBtn.disabled = true;
+    status.className = '';
+    status.textContent = '검증·해설 생성 중입니다… (10~30초 정도 걸립니다)';
+    $('#result').classList.remove('show');
+
+    try {
+      const res = await fetch('/api/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || '요청 실패');
+      $('#output').textContent = data.result;
+      $('#result').classList.add('show');
+      status.textContent = '완료되었습니다. 배포 전 검토해 주세요.';
+      $('#result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (e) {
+      setErr('오류: ' + e.message);
+    } finally {
+      runBtn.disabled = false;
+    }
+  });
+
+  function setErr(msg) { status.className = 'err'; status.textContent = msg; }
+
+  // 결과 복사
+  $('#copyBtn').addEventListener('click', () => {
+    navigator.clipboard.writeText($('#output').textContent).then(() => {
+      const b = $('#copyBtn'); const o = b.textContent;
+      b.textContent = '복사됨 ✓'; setTimeout(() => b.textContent = o, 1500);
+    });
+  });
+</script>
+</body>
+</html>
